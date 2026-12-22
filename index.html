@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Island Cook</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="hero"><div><h1 id="shopName">Island Cook</h1><p id="tagline"></p></div></header>
+  <nav id="tabs"></nav>
+  <main><h2>Today's menu</h2><div id="menu">Loading…</div></main>
+  <button id="bar" hidden></button>
+
+  <dialog id="custom"><form method="dialog" id="customForm">
+    <h3 id="customTitle"></h3>
+    <label>Gravy<select name="gravy"></select></label>
+    <label>Spice level<select name="spice"></select></label>
+    <label class="check"><input type="checkbox" name="ketchup">Add ketchup</label>
+    <label class="check"><input type="checkbox" name="pepper">Add scotch bonnet pepper</label>
+    <textarea name="notes" maxlength="80" placeholder="Special notes (optional), e.g. no onions"></textarea>
+    <button class="primary" value="add">Add to plate</button><button value="cancel">Cancel</button>
+  </form></dialog>
+
+  <dialog id="drawer">
+    <h3>🛒 Your plate</h3><div id="lines"></div>
+    <form id="checkout">
+      <div class="toggle">
+        <label><input type="radio" name="fulfilment" value="pickup" checked><span>🏪 Pickup</span></label>
+        <label><input type="radio" name="fulfilment" value="delivery"><span>🚚 Delivery</span></label>
+      </div>
+      <input name="name" required maxlength="80" placeholder="Your name / nickname *">
+      <input name="phone" required minlength="7" maxlength="20" type="tel" placeholder="Phone number *">
+      <input name="address" maxlength="300" placeholder="Delivery address / landmark *" hidden>
+      <select name="payment"></select>
+      <div class="total"><span>Total</span><b id="total"></b></div>
+      <p id="fee" hidden>Delivery fee is not included. The shop will confirm it.</p>
+      <button class="primary">Place order</button>
+    </form>
+    <button id="close">Keep browsing</button>
+  </dialog>
+
+  <div id="toast" role="status"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="supabase.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
