@@ -1,46 +1,465 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Island Cook · Owner</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Island Cook — Owner & Platform Admin</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
-    body{margin:0;padding:16px;background:#0c0c0d;color:#f4f1ea;font:16px system-ui,sans-serif;max-width:640px;margin-inline:auto}
-    h1{color:#f59e0b;font-size:1.4rem}
-    [hidden]{display:none!important}
-    input,button{font:inherit;padding:12px;border-radius:12px;border:1px solid #f59e0b55;background:#17171a;color:inherit}
-    input{display:block;width:100%;box-sizing:border-box;margin:8px 0}
-    button{cursor:pointer;margin:4px 4px 0 0}
-    button.on,button.primary{background:#f59e0b;color:#0c0c0d;font-weight:700}
-    article{border:1px solid #f59e0b44;border-radius:16px;padding:14px;margin:12px 0}
-    article p{margin:6px 0}
-    #msg{color:#fbbf24}
+    :root {
+      --bg: #0f0f10;
+      --surface: #18181b;
+      --surface-2: #222226;
+      --border: #2e2e33;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --accent: #f59e0b;
+      --accent-hover: #d97706;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .hidden { display: none !important; }
+    .container { max-width: 980px; margin: 0 auto; padding: 16px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    h1, h2, h3 { color: var(--accent); margin-bottom: 10px; }
+    h1 { font-size: 1.4rem; }
+    h2 { font-size: 1.15rem; }
+    p.muted { color: var(--muted); font-size: 0.9rem; margin-bottom: 12px; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 10px 0 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    button {
+      background: var(--accent);
+      color: #000;
+      font-weight: 700;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      cursor: pointer;
+      font-size: 0.92rem;
+      transition: background 0.15s;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-weight: 600;
+    }
+    button.secondary:hover { background: #2c2c31; }
+    button.danger { background: var(--danger); color: #fff; }
+    button.small { padding: 6px 10px; font-size: 0.8rem; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .between { justify-content: space-between; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    /* Top Bar & Tabs */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 14px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: var(--surface-2);
+      color: var(--text);
+    }
+    .badge.green { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+    .badge.amber { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .badge.red { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--surface-2);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      z-index: 100;
+    }
+    .qr-box {
+      background: #fff;
+      padding: 12px;
+      border-radius: 10px;
+      display: inline-block;
+      margin-top: 10px;
+    }
+    .hour-row {
+      display: grid;
+      grid-template-columns: 110px 1fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    @media (max-width: 600px) {
+      .hour-row { grid-template-columns: 1fr 1fr; }
+    }
+    .img-preview {
+      width: 100%;
+      max-height: 160px;
+      object-fit: cover;
+      border-radius: 8px;
+      margin-top: 8px;
+      border: 1px solid var(--border);
+    }
+    .banner-dev {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid var(--accent);
+      color: #fde68a;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
   </style>
 </head>
 <body>
-  <h1 id="title">Owner login</h1>
-  <p id="msg" role="status"></p>
 
-  <form id="login">
-    <input name="email" type="email" required placeholder="Email" autocomplete="email">
-    <input name="password" type="password" required minlength="6" placeholder="Password" autocomplete="current-password">
-    <button class="primary">Log in</button>
-    <button type="button" id="signup">Create account</button>
-  </form>
+  <!-- AUTH SCREEN -->
+  <div id="authView" class="container" style="max-width:440px; padding-top:48px;">
+    <div class="card">
+      <h1>Island Cook Admin</h1>
+      <p class="muted">Sign in to manage your cookshop orders, menu, hours, and settings.</p>
+      <form id="authForm">
+        <label for="authEmail">Email</label>
+        <input id="authEmail" type="email" required placeholder="owner@example.com" />
+        <label for="authPassword">Password</label>
+        <input id="authPassword" type="password" required placeholder="••••••••" />
+        <div class="row" style="margin-top:16px;">
+          <button type="submit" id="btnSignIn" style="flex:1;">Sign In</button>
+          <button type="button" id="btnSignUp" class="secondary">Create Account</button>
+        </div>
+      </form>
+      <p id="authMsg" class="muted" style="margin-top:12px;"></p>
+    </div>
+  </div>
 
-  <form id="newShop" hidden>
-    <input name="shop" required placeholder="Shop name">
-    <input name="slug" required pattern="[a-z0-9\-]+" placeholder="Link name, e.g. island-cook">
-    <button class="primary">Create my shop</button>
-  </form>
+  <!-- FIRST-TIME SHOP SETUP (AUTO-SLUG FIX) -->
+  <div id="setupView" class="container hidden" style="max-width:500px; padding-top:48px;">
+    <div class="card">
+      <h1>Set up your shop</h1>
+      <p class="muted">Every shop gets its own unique storefront link and isolated dashboard.</p>
+      <form id="setupForm">
+        <label for="setupShopName">Shop Name</label>
+        <input id="setupShopName" type="text" required placeholder="e.g. Tavar's Cuisine" />
+        <label for="setupShopSlug">Link Name (URL slug — auto-filled)</label>
+        <input id="setupShopSlug" type="text" required placeholder="e.g. tavars-cuisine" />
+        <p id="slugPreview" class="muted" style="margin-top:6px;">Storefront URL: ?shop=...</p>
+        <button type="submit" style="margin-top:14px; width:100%;">Create my shop</button>
+      </form>
+    </div>
+  </div>
 
-  <section id="dash" hidden>
-    <button id="refresh">Refresh</button> <button id="logout">Log out</button>
-    <div id="orders"></div>
-  </section>
+  <!-- MAIN DASHBOARD -->
+  <div id="appView" class="hidden">
+    <div class="topbar">
+      <div>
+        <strong id="activeShopTitle" style="color:var(--accent); font-size:1.1rem;">Loading shop...</strong>
+        <span id="activeShopStatus" class="badge green" style="margin-left:8px;">Active</span>
+      </div>
+      <div class="row">
+        <a id="viewStorefrontLink" href="#" target="_blank" class="badge amber" style="text-decoration:none; padding:6px 10px;">Open Storefront ↗</a>
+        <button id="btnLogout" class="secondary small">Log out</button>
+      </div>
+    </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="supabase.js"></script>
+    <div class="container">
+      <div id="devImpersonateBanner" class="banner-dev hidden">
+        <span><strong>Developer Mode:</strong> Managing <span id="impersonateShopName"></span></span>
+        <button id="btnBackToDev" class="secondary small">Back to Developer Hub</button>
+      </div>
+
+      <!-- NAVIGATION TABS -->
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="orders">Orders</button>
+        <button class="tab-btn" data-tab="menu">Menu</button>
+        <button class="tab-btn" data-tab="hours">Hours & Dates</button>
+        <button class="tab-btn" data-tab="settings">Shop Settings & QR</button>
+        <button class="tab-btn hidden" id="devTabBtn" data-tab="developer">Developer Hub</button>
+      </div>
+
+      <!-- ORDERS TAB -->
+      <section id="tab-orders" class="tab-panel">
+        <div class="row between" style="margin-bottom:12px;">
+          <h2>Live Orders</h2>
+          <button id="btnRefreshOrders" class="secondary small">Refresh</button>
+        </div>
+        <div id="ordersList"></div>
+      </section>
+
+      <!-- MENU TAB -->
+      <section id="tab-menu" class="tab-panel hidden">
+        <div class="card">
+          <h2 id="dishFormTitle">Add New Dish / Drink</h2>
+          <form id="dishForm">
+            <input type="hidden" id="dishId" />
+            <div class="grid-2">
+              <div>
+                <label>Item Name</label>
+                <input id="dishName" required placeholder="e.g. Brown Stew Chicken or Sorrel" />
+              </div>
+              <div>
+                <label>Category</label>
+                <select id="dishCategory">
+                  <option value="Mains">Mains</option>
+                  <option value="Sides">Sides</option>
+                  <option value="Drinks">Drinks</option>
+                  <option value="Desserts">Desserts</option>
+                </select>
+              </div>
+              <div>
+                <label>Price (JMD)</label>
+                <input id="dishPrice" type="number" step="0.01" required placeholder="1200" />
+              </div>
+              <div>
+                <label>Availability</label>
+                <select id="dishAvailable">
+                  <option value="true">In Stock</option>
+                  <option value="false">Sold Out</option>
+                </select>
+              </div>
+            </div>
+            <label>Description</label>
+            <textarea id="dishDesc" rows="2" placeholder="Short description..."></textarea>
+
+            <label>Modifier Group (prevents ketchup/gravy on drinks)</label>
+            <select id="dishModifierGroup">
+              <option value="food">Food Add-ons (Gravy, Ketchup, Pepper Sauce, Fried Dumplings)</option>
+              <option value="drink">Drink Options (Ice, Sweetness, Size — No food sauces)</option>
+              <option value="none">No modifiers</option>
+            </select>
+
+            <label>Item Photo (Camera / Gallery → cookshop-media)</label>
+            <input id="dishPhotoFile" type="file" accept="image/*" />
+            <input id="dishPhotoUrl" type="hidden" />
+            <img id="dishPhotoPreview" class="img-preview hidden" alt="Dish preview" />
+
+            <div class="row" style="margin-top:14px;">
+              <button type="submit">Save Item</button>
+              <button type="button" id="btnCancelDishEdit" class="secondary hidden">Cancel Edit</button>
+            </div>
+          </form>
+        </div>
+        <div id="menuList"></div>
+      </section>
+
+      <!-- HOURS & DATES TAB -->
+      <section id="tab-hours" class="tab-panel hidden">
+        <div class="card">
+          <h2>Store Status & Hours (Jamaica Time, UTC-5)</h2>
+          <div class="grid-2" style="margin-bottom:14px;">
+            <div>
+              <label>Manual Override</label>
+              <select id="manualOpenStatus">
+                <option value="auto">Follow Weekly Schedule</option>
+                <option value="open">Force Open Now</option>
+                <option value="closed">Force Closed (Sold Out / Break)</option>
+              </select>
+            </div>
+            <div>
+              <label>Special Holiday / Closed Date</label>
+              <input id="specialClosedDate" type="date" />
+            </div>
+          </div>
+          <div id="hoursContainer"></div>
+          <button id="btnSaveHours" style="margin-top:12px;">Save Hours & Dates</button>
+        </div>
+      </section>
+
+      <!-- SETTINGS & QR TAB -->
+      <section id="tab-settings" class="tab-panel hidden">
+        <div class="card">
+          <h2>Branding & Store Info</h2>
+          <form id="settingsForm">
+            <div class="grid-2">
+              <div>
+                <label>Shop Display Name</label>
+                <input id="setShopName" required />
+              </div>
+              <div>
+                <label>Link Name (Slug)</label>
+                <input id="setShopSlug" required />
+              </div>
+              <div>
+                <label>Tagline / Bio</label>
+                <input id="setTagline" placeholder="Authentic Jamaican Home Cooking" />
+              </div>
+              <div>
+                <label>Accent Color</label>
+                <input id="setAccentColor" type="color" value="#f59e0b" />
+              </div>
+              <div>
+                <label>Phone / WhatsApp Number</label>
+                <input id="setPhone" placeholder="1876..." />
+              </div>
+              <div>
+                <label>Parish / Street Address</label>
+                <input id="setAddress" placeholder="Montego Bay, St. James" />
+              </div>
+            </div>
+
+            <label>Header Banner Photo (Camera / Gallery)</label>
+            <input id="setBannerFile" type="file" accept="image/*" />
+            <input id="setBannerUrl" type="hidden" />
+            <img id="setBannerPreview" class="img-preview hidden" alt="Banner preview" />
+
+            <h3 style="margin-top:18px;">Social Media Links</h3>
+            <div class="grid-2">
+              <div>
+                <label>Instagram (@handle or URL)</label>
+                <input id="setInstagram" placeholder="@islandcook" />
+              </div>
+              <div>
+                <label>TikTok (@handle or URL)</label>
+                <input id="setTiktok" placeholder="@islandcook" />
+              </div>
+              <div>
+                <label>Facebook URL</label>
+                <input id="setFacebook" placeholder="https://facebook.com/..." />
+              </div>
+            </div>
+
+            <h3 style="margin-top:18px;">Payments</h3>
+            <div class="grid-2">
+              <div>
+                <label>Cash on Pickup / Delivery</label>
+                <select id="setCashEnabled">
+                  <option value="true">Enabled (Default)</option>
+                  <option value="false">Disabled</option>
+                </select>
+              </div>
+              <div>
+                <label>Online / Bank Transfer Info</label>
+                <input id="setPaymentNote" placeholder="Optional NCB / Lynk details" />
+              </div>
+            </div>
+
+            <button type="submit" style="margin-top:16px;">Save All Shop Settings</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Storefront QR Code</h2>
+          <p class="muted">Customers scan this code to open your exact storefront link.</p>
+          <div id="qrcode" class="qr-box"></div>
+          <p id="qrUrlText" class="muted" style="margin-top:8px;"></p>
+          <button id="btnDownloadQR" class="secondary small">Download QR Code</button>
+        </div>
+      </section>
+
+      <!-- DEVELOPER MASTER HUB (ONLY PLATFORM ADMIN) -->
+      <section id="tab-developer" class="tab-panel hidden">
+        <div class="card">
+          <h2>Platform Overview</h2>
+          <div class="grid-2" id="devStats">
+            <div><strong id="statTotalShops">0</strong><p class="muted">Total Shops</p></div>
+            <div><strong id="statTotalOrders">0</strong><p class="muted">Total Orders Tracked</p></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Create New Shop (Developer)</h2>
+          <form id="devCreateShopForm">
+            <div class="grid-2">
+              <div>
+                <label>Shop Name</label>
+                <input id="devNewName" required placeholder="e.g. Mama's Yard" />
+              </div>
+              <div>
+                <label>Link Slug (auto-filled)</label>
+                <input id="devNewSlug" required placeholder="mamas-yard" />
+              </div>
+              <div>
+                <label>Owner Email (optional assign)</label>
+                <input id="devNewEmail" type="email" placeholder="client@example.com" />
+              </div>
+              <div>
+                <label>Starter Menu Template</label>
+                <select id="devNewTemplate">
+                  <option value="jamaican">Clone Jamaican Cookshop Starter Menu</option>
+                  <option value="blank">Start Blank</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" style="margin-top:12px;">Create Shop</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>All Shops Directory</h2>
+          <div id="devShopsList"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
   <script src="admin.js"></script>
 </body>
 </html>
